@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #F8F6F1;
+    color: #252525;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: #F8F6F1;
+    color: #252525;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm bg-dark px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-ivory transition-all duration-200 hover:bg-gold focus:outline-none focus:ring-2 focus:ring-gold/50 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border border-gold/60 bg-transparent px-6 py-3 text-xs font-medium uppercase tracking-[0.18em] text-charcoal transition-all duration-200 hover:border-gold hover:bg-beige/60 focus:outline-none focus:ring-2 focus:ring-gold/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-xs font-medium text-charcoal/80 transition hover:bg-beige/70 hover:text-charcoal;
+  }
+
+  .input-field {
+    @apply w-full rounded-sm border border-beige bg-white px-4 py-2.5 text-sm text-charcoal placeholder:text-charcoal/40 transition focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold/40;
+  }
+
+  .label-field {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-[0.12em] text-charcoal/70;
+  }
+
+  .card-elegant {
+    @apply rounded-sm border border-beige/90 bg-white shadow-card;
+  }
+
+  .section-eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.28em] text-gold;
+  }
+
+  .section-heading {
+    @apply font-serif text-3xl font-medium tracking-tight text-dark sm:text-4xl lg:text-5xl;
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.45s ease-out both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F8F6F1;
+}
+::-webkit-scrollbar-thumb {
+  background: #D6CBB9;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #A88B62;
+}
