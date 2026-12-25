@@ -12,7 +12,7 @@ Copy `.env.example` to `backend/.env` and update:
 - `APP_ENV=production`
 - `DATABASE_URL=postgresql+psycopg://vivah_user:YOUR_STRONG_DB_PASSWORD@localhost:5432/vivah_photos_bharuch`
 - `JWT_SECRET_KEY` (generate using `python -c "import secrets; print(secrets.token_urlsafe(64))"`)
-- `CORS_ORIGINS=https://yourdomain.com`
+- `CORS_ORIGINS=https://vivahphotosrp.vercel.app`
 - `UPLOAD_DIR=/var/data/vivah_photos_uploads` (persistent disk with automated daily backups)
 
 ## 3. Bootstrap the Authorized Admin Account

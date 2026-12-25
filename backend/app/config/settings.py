@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 720
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30
 
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    CORS_ORIGINS: str = "https://vivahphotosrp.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
 
     UPLOAD_DIR: str = "uploads"
     MAX_IMAGE_SIZE_MB: int = 25
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
 
 settings = Settings()
