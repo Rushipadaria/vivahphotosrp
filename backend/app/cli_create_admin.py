@@ -1,17 +1,22 @@
 """
-Secure CLI utility to create or promote an authorized Admin account.
-No default or hardcoded credentials exist anywhere in the codebase.
+Create or update the authorized Admin account from environment variables (.env).
+No interactive password prompts and no hardcoded credentials in source code.
+
+Required environment variables (set in backend/.env or host dashboard):
+    ADMIN_EMAIL
+    ADMIN_PASSWORD   (minimum 8 characters)
+    ADMIN_FULL_NAME  (optional)
+    ADMIN_PHONE      (optional)
 
 Usage:
     cd backend
     python -m app.cli_create_admin
 """
-import getpass
-import os
 import sys
 
 from app.config.database import Base, SessionLocal, engine
 from app.config.seed import seed_initial_reference_data
+from app.config.settings import settings
 from app.models.models import User
 from app.services.auth_service import hash_password
 
@@ -22,27 +27,17 @@ def main():
     try:
         seed_initial_reference_data(db)
 
-        email = os.environ.get("ADMIN_EMAIL") or input("Admin email: ").strip().lower()
+        email = (settings.ADMIN_EMAIL or "").strip().lower()
+        password = settings.ADMIN_PASSWORD or ""
+        full_name = (settings.ADMIN_FULL_NAME or "Vivah Photos Bharuch Admin").strip()
+        phone = (settings.ADMIN_PHONE or "").strip() or None
+
         if not email or "@" not in email:
-            print("Error: Valid email is required.")
+            print("Error: ADMIN_EMAIL environment variable is missing or invalid.")
             sys.exit(1)
 
-        full_name = os.environ.get("ADMIN_FULL_NAME") or input("Admin full name: ").strip()
-        if not full_name:
-            full_name = "Vivah Photos Bharuch Admin"
-
-        phone = os.environ.get("ADMIN_PHONE") or input("Phone (optional, press Enter to skip): ").strip() or None
-
-        password = os.environ.get("ADMIN_PASSWORD")
-        if not password:
-            password = getpass.getpass("Admin password (min 8 chars): ")
-            confirm = getpass.getpass("Confirm password: ")
-            if password != confirm:
-                print("Error: Passwords do not match.")
-                sys.exit(1)
-
         if len(password) < 8:
-            print("Error: Password must be at least 8 characters.")
+            print("Error: ADMIN_PASSWORD environment variable must be at least 8 characters.")
             sys.exit(1)
 
         existing = db.query(User).filter(User.email == email).first()
@@ -55,15 +50,16 @@ def main():
             db.commit()
             print(f"Updated existing admin account: {email}")
         else:
-            user = User(
-                email=email,
-                password_hash=hash_password(password),
-                full_name=full_name,
-                phone=phone,
-                role="admin",
-                is_active=True,
+            db.add(
+                User(
+                    email=email,
+                    password_hash=hash_password(password),
+                    full_name=full_name,
+                    phone=phone,
+                    role="admin",
+                    is_active=True,
+                )
             )
-            db.add(user)
             db.commit()
             print(f"Created admin account: {email}")
     finally:

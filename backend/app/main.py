@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 from app.config.database import Base, SessionLocal, engine
 from app.config.seed import seed_initial_reference_data
 from app.config.settings import settings
+from app.models.models import User
+from app.services.auth_service import hash_password
 from app.routes import (
     admin_bookings,
     admin_clients_albums,
@@ -17,12 +19,42 @@ from app.routes import (
 )
 
 
+def _ensure_env_admin(db) -> None:
+    email = (settings.ADMIN_EMAIL or "").strip().lower()
+    password = settings.ADMIN_PASSWORD or ""
+    if not email or not password or len(password) < 8:
+        return
+    full_name = (settings.ADMIN_FULL_NAME or "Vivah Photos Bharuch Admin").strip()
+    phone = (settings.ADMIN_PHONE or "").strip() or None
+
+    existing = db.query(User).filter(User.email == email).first()
+    if existing:
+        if existing.role != "admin" or not existing.is_active:
+            existing.role = "admin"
+            existing.is_active = True
+            existing.full_name = full_name
+            db.commit()
+    else:
+        db.add(
+            User(
+                email=email,
+                password_hash=hash_password(password),
+                full_name=full_name,
+                phone=phone,
+                role="admin",
+                is_active=True,
+            )
+        )
+        db.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         seed_initial_reference_data(db)
+        _ensure_env_admin(db)
     finally:
         db.close()
     yield
@@ -51,6 +83,16 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
+
+
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": settings.APP_NAME,
+        "health": "/api/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/api/health")

@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = 5
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 300
 
+    # Optional admin account bootstrap from environment variables
+    ADMIN_EMAIL: str = ""
+    ADMIN_PASSWORD: str = ""
+    ADMIN_FULL_NAME: str = ""
+    ADMIN_PHONE: str = ""
+
     @property
     def upload_root(self) -> Path:
         p = Path(self.UPLOAD_DIR)
