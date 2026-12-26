@@ -1,4 +1,8 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '');
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '/api').trim().replace(/\/+$/, '');
+export const API_BASE_URL =
+  rawApiBase.startsWith('http') && !rawApiBase.endsWith('/api')
+    ? `${rawApiBase}/api`
+    : rawApiBase;
 
 const TOKEN_KEY = 'vpb_token';
 
