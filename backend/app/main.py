@@ -8,7 +8,7 @@ from app.config.database import Base, SessionLocal, engine
 from app.config.seed import seed_initial_reference_data
 from app.config.settings import settings
 from app.models.models import User
-from app.services.auth_service import hash_password
+from app.services.auth_service import hash_password, verify_password
 from app.routes import (
     admin_bookings,
     admin_clients_albums,
@@ -29,10 +29,23 @@ def _ensure_env_admin(db) -> None:
 
     existing = db.query(User).filter(User.email == email).first()
     if existing:
-        if existing.role != "admin" or not existing.is_active:
+        changed = False
+        if existing.role != "admin":
             existing.role = "admin"
+            changed = True
+        if not existing.is_active:
             existing.is_active = True
+            changed = True
+        if existing.full_name != full_name:
             existing.full_name = full_name
+            changed = True
+        if phone and existing.phone != phone:
+            existing.phone = phone
+            changed = True
+        if not verify_password(password, existing.password_hash):
+            existing.password_hash = hash_password(password)
+            changed = True
+        if changed:
             db.commit()
     else:
         db.add(
