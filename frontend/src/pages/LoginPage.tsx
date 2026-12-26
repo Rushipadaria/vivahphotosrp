@@ -1,23 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lock, ArrowLeft, KeyRound } from 'lucide-react';
+import { Lock, ArrowLeft, KeyRound, UserPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
-import { apiRequest } from '../services/api';
+import { apiRequest, setToken } from '../services/api';
 import { OFFICIAL_INFO } from '../services/constants';
 
 export function LoginPage({ mode }: { mode: 'admin' | 'client' }) {
   const isAdmin = mode === 'admin';
   const navigate = useNavigate();
-  const { loginAdmin, loginClient } = useAuth();
+  const { loginAdmin, loginClient, refreshUser } = useAuth();
 
-  const [view, setView] = useState<'login' | 'forgot' | 'reset'>('login');
+  const [view, setView] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
+  const [needsSetup, setNeedsSetup] = useState<boolean | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (isAdmin) {
+      apiRequest<{ needs_setup: boolean }>('/auth/admin/setup-status')
+        .then((res) => setNeedsSetup(res.needs_setup))
+        .catch(() => setNeedsSetup(false));
+    }
+  }, [isAdmin]);
+
+  const handleRegisterInitial = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const data = await apiRequest<{ access_token: string }>('/auth/admin/register-initial', {
+        method: 'POST',
+        body: JSON.stringify({ full_name: fullName, email, phone, password }),
+      });
+      setToken(data.access_token);
+      await refreshUser();
+      navigate('/admin', { replace: true });
+    } catch (err: any) {
+      setError(err.message || 'Registration failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +130,13 @@ export function LoginPage({ mode }: { mode: 'admin' | 'client' }) {
         <div className="card-elegant p-8 sm:p-10">
           <div className="text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm bg-dark text-gold">
-              {view === 'login' ? <Lock className="h-5 w-5" /> : <KeyRound className="h-5 w-5" />}
+              {view === 'login' ? (
+                <Lock className="h-5 w-5" />
+              ) : view === 'register' ? (
+                <UserPlus className="h-5 w-5" />
+              ) : (
+                <KeyRound className="h-5 w-5" />
+              )}
             </div>
             <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.25em] text-gold">
               {OFFICIAL_INFO.businessName}
@@ -159,6 +201,19 @@ export function LoginPage({ mode }: { mode: 'admin' | 'client' }) {
                 >
                   Forgot password?
                 </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setNotice('');
+                      setView('register');
+                    }}
+                    className="font-medium text-gold-dark hover:underline"
+                  >
+                    Register Admin
+                  </button>
+                )}
                 <Link
                   to={isAdmin ? '/client/login' : '/admin/login'}
                   className="text-charcoal/60 hover:text-dark"
@@ -167,6 +222,87 @@ export function LoginPage({ mode }: { mode: 'admin' | 'client' }) {
                 </Link>
               </div>
             </form>
+          )}
+
+          {view === 'register' && isAdmin && (
+            <div className="mt-6 space-y-4">
+              {needsSetup === false ? (
+                <div className="space-y-4">
+                  <div className="rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900">
+                    An administrator account is already registered. For security, new admin accounts can only be created from inside the <strong>Admin Dashboard → Register Panel</strong> after signing in.
+                  </div>
+                  <button type="button" onClick={() => setView('login')} className="btn-primary w-full">
+                    Back to Sign In
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleRegisterInitial} className="space-y-4">
+                  <p className="text-xs text-charcoal/65">
+                    First-time setup: no active admin account exists yet. Create the primary administrator account below.
+                  </p>
+                  <div>
+                    <label className="label-field">Full Name *</label>
+                    <input
+                      type="text"
+                      required
+                      className="input-field"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      placeholder="Your full name"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Email Address *</label>
+                    <input
+                      type="email"
+                      required
+                      className="input-field"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="admin@example.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Phone (optional)</label>
+                    <input
+                      type="tel"
+                      className="input-field"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="Contact number"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Password (min 8 chars) *</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      className="input-field"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Confirm Password *</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      className="input-field"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                  <button type="submit" disabled={loading} className="btn-primary w-full">
+                    {loading ? 'Creating Admin...' : 'Create First Admin Account'}
+                  </button>
+                  <button type="button" onClick={() => setView('login')} className="btn-ghost w-full">
+                    Back to Sign In
+                  </button>
+                </form>
+              )}
+            </div>
           )}
 
           {view === 'forgot' && (

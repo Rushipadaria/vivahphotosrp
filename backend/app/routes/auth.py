@@ -59,6 +59,21 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(..., min_length=8)
 
 
+class InitialAdminSetupRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=255)
+    email: str = Field(..., min_length=3, max_length=255)
+    phone: Optional[str] = None
+    password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", v):
+            raise ValueError("Please enter a valid email address.")
+        return v
+
+
 def _perform_login(payload: LoginRequest, expected_role: str, request: Request, response: Response, db: Session):
     ip = request.client.host if request.client else "unknown"
     rate_key = f"{expected_role}:{ip}:{payload.email.lower()}"
@@ -135,6 +150,69 @@ def _perform_login(payload: LoginRequest, expected_role: str, request: Request, 
             "phone": user.phone,
             "role": user.role,
             "client": client_profile,
+        },
+    }
+
+
+@router.get("/admin/setup-status")
+def admin_setup_status(db: Session = Depends(get_db)):
+    has_admin = db.query(User).filter(User.role == "admin", User.is_active.is_(True)).count() > 0
+    return {"needs_setup": not has_admin}
+
+
+@router.post("/admin/register-initial")
+def register_initial_admin(
+    payload: InitialAdminSetupRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """Creates the first admin account ONLY when zero active admin accounts exist."""
+    has_admin = db.query(User).filter(User.role == "admin", User.is_active.is_(True)).count() > 0
+    if has_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="An admin account already exists. Please sign in and use the Admin Register Panel inside the dashboard.",
+        )
+
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    user = User(
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name.strip(),
+        phone=(payload.phone or "").strip() or None,
+        role="admin",
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    ip = request.client.host if request.client else "unknown"
+    log_audit(db, user, "initial_admin_registered", "user", user.id, "First admin account created via setup screen", ip)
+
+    token = create_access_token(user.id, user.email, user.role)
+    response.set_cookie(
+        key="vpb_access_token",
+        value=token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.APP_ENV == "production",
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "email": user.email,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "role": user.role,
+            "client": None,
         },
     }
 
