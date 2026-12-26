@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard, CalendarDays, Calendar, Users, Image,
-  CreditCard, UserCog, Globe, FileSpreadsheet, Film, User,
+  CreditCard, UserCog, UserPlus, Globe, FileSpreadsheet, Film, User,
 } from 'lucide-react';
 import { AuthProvider } from './hooks/useAuth';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -25,6 +25,7 @@ import { AdminClients } from './admin/AdminClients';
 import { AdminAlbums } from './admin/AdminAlbums';
 import { AdminPayments } from './admin/AdminPayments';
 import { AdminTeam } from './admin/AdminTeam';
+import { AdminRegisterPanel } from './admin/AdminRegisterPanel';
 import { AdminCMS } from './admin/AdminCMS';
 import { AdminExports } from './admin/AdminExports';
 
@@ -44,6 +45,7 @@ const ADMIN_NAV = [
   { to: '/admin/albums', label: 'Client Albums', icon: <Image className="h-4 w-4" /> },
   { to: '/admin/payments', label: 'Payments', icon: <CreditCard className="h-4 w-4" /> },
   { to: '/admin/team', label: 'Team & Staff', icon: <UserCog className="h-4 w-4" /> },
+  { to: '/admin/register', label: 'Register Panel', icon: <UserPlus className="h-4 w-4" /> },
   { to: '/admin/cms', label: 'Website CMS', icon: <Globe className="h-4 w-4" /> },
   { to: '/admin/exports', label: 'Excel Exports', icon: <FileSpreadsheet className="h-4 w-4" /> },
 ];
@@ -96,6 +98,7 @@ export default function App() {
             <Route path="albums" element={<AdminAlbums />} />
             <Route path="payments" element={<AdminPayments />} />
             <Route path="team" element={<AdminTeam />} />
+            <Route path="register" element={<AdminRegisterPanel />} />
             <Route path="cms" element={<AdminCMS />} />
             <Route path="exports" element={<AdminExports />} />
           </Route>
