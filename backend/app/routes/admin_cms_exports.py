@@ -26,6 +26,7 @@ from app.models.models import (
     User,
     YouTubeVideo,
 )
+from app.services.auth_service import hash_password
 from app.services.excel_service import build_excel_workbook
 from app.services.media_service import delete_storage_file, save_public_image
 from app.utils.helpers import extract_youtube_video_id, slugify, youtube_thumbnail_url
@@ -441,6 +442,122 @@ async def admin_upload_site_asset(
         db.add(SiteSetting(setting_key=setting_key, setting_value=url, setting_type="image"))
     db.commit()
     return {"url": url, "setting_key": setting_key}
+
+
+# ---------------------------------------------------------------------------
+# ADMIN ACCOUNTS MANAGEMENT (Authorized Admins Only)
+# ---------------------------------------------------------------------------
+class AdminAccountCreate(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=255)
+    email: str = Field(..., min_length=3, max_length=255)
+    phone: Optional[str] = None
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class AdminAccountPasswordReset(BaseModel):
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class AdminAccountUpdate(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=255)
+    phone: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+@router.get("/admins")
+def list_admin_accounts(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    rows = db.query(User).filter(User.role == "admin").order_by(User.created_at.asc()).all()
+    return [
+        {
+            "id": u.id,
+            "full_name": u.full_name,
+            "email": u.email,
+            "phone": u.phone or "",
+            "is_active": u.is_active,
+            "last_login_at": u.last_login_at.isoformat() if u.last_login_at else None,
+            "created_at": u.created_at.isoformat() if u.created_at else None,
+            "is_self": u.id == admin.id,
+        }
+        for u in rows
+    ]
+
+
+@router.post("/admins")
+def create_admin_account(
+    payload: AdminAccountCreate,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    email = payload.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    new_admin = User(
+        email=email,
+        password_hash=hash_password(payload.password),
+        full_name=payload.full_name.strip(),
+        phone=(payload.phone or "").strip() or None,
+        role="admin",
+        is_active=True,
+    )
+    db.add(new_admin)
+    db.commit()
+    db.refresh(new_admin)
+
+    ip = request.client.host if request.client else "unknown"
+    log_audit(db, admin, "create_admin", "user", new_admin.id, f"Registered admin {email}", ip)
+    return {
+        "id": new_admin.id,
+        "full_name": new_admin.full_name,
+        "email": new_admin.email,
+        "phone": new_admin.phone or "",
+        "is_active": new_admin.is_active,
+    }
+
+
+@router.put("/admins/{user_id}")
+def update_admin_account(
+    user_id: int,
+    payload: AdminAccountUpdate,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    target = db.query(User).filter(User.id == user_id, User.role == "admin").first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Admin account not found.")
+    data = payload.model_dump(exclude_unset=True)
+    if target.id == admin.id and data.get("is_active") is False:
+        raise HTTPException(status_code=400, detail="You cannot deactivate your own active admin account.")
+    for k, v in data.items():
+        setattr(target, k, v)
+    db.commit()
+
+    ip = request.client.host if request.client else "unknown"
+    log_audit(db, admin, "update_admin", "user", target.id, f"Updated admin {target.email}", ip)
+    return {"message": "Admin account updated."}
+
+
+@router.post("/admins/{user_id}/reset-password")
+def reset_admin_password(
+    user_id: int,
+    payload: AdminAccountPasswordReset,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    target = db.query(User).filter(User.id == user_id, User.role == "admin").first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Admin account not found.")
+    target.password_hash = hash_password(payload.new_password)
+    db.commit()
+
+    ip = request.client.host if request.client else "unknown"
+    log_audit(db, admin, "reset_admin_password", "user", target.id, f"Reset password for {target.email}", ip)
+    return {"message": f"Password updated for {target.email}."}
 
 
 # ---------------------------------------------------------------------------
