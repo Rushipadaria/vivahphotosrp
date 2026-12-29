@@ -1,20 +1,22 @@
+import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth';
-import { LoadingState } from './LoadingState';
+import { useAuth } from '../contexts/AuthContext';
+import { UserRole } from '../types';
+import { LoadingState } from './ui/Common';
 
 export function ProtectedRoute({
-  role,
   children,
+  role,
 }: {
-  role: 'admin' | 'client';
   children: React.ReactNode;
+  role: UserRole;
 }) {
   const { user, loading } = useAuth();
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ivory">
-        <LoadingState message="Verifying session" />
+        <LoadingState label="Verifying session..." />
       </div>
     );
   }

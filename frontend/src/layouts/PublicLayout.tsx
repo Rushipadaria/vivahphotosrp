@@ -1,236 +1,221 @@
-import { useState, useEffect } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, X, Phone, Mail, MapPin, Instagram, Youtube, Globe } from 'lucide-react';
-import { OFFICIAL_INFO } from '../services/constants';
-import { apiRequest, resolveMediaUrl } from '../services/api';
+import React, { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Menu, X, Phone, Mail, Instagram, Youtube, MapPin } from 'lucide-react';
+import { OFFICIAL_BUSINESS } from '../config/business';
 
-const NAV_LINKS = [
+const navLinks = [
   { to: '/', label: 'Home' },
   { to: '/about', label: 'About' },
   { to: '/services', label: 'Services' },
   { to: '/portfolio', label: 'Portfolio' },
-  { to: '/videos', label: 'Videos' },
+  { to: '/videos', label: 'Films' },
   { to: '/contact', label: 'Contact' },
 ];
 
 export function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [logoUrl, setLogoUrl] = useState('');
-  const location = useLocation();
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    apiRequest<Record<string, string>>('/public/settings')
-      .then((s) => {
-        if (s.logo_url) setLogoUrl(resolveMediaUrl(s.logo_url));
-      })
-      .catch(() => {});
-  }, []);
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory text-charcoal">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-beige/80 bg-ivory/95 backdrop-blur">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-3 group">
-            {logoUrl ? (
-              <img src={logoUrl} alt={OFFICIAL_INFO.businessName} className="h-11 w-auto object-contain" />
-            ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-gold/60 bg-dark font-serif text-lg font-medium tracking-wider text-gold">
-                VP
-              </div>
-            )}
-            <div className="leading-tight">
-              <span className="block font-serif text-xl font-semibold tracking-wide text-dark sm:text-2xl">
-                {OFFICIAL_INFO.businessName}
-              </span>
-              <span className="hidden text-[10px] uppercase tracking-[0.26em] text-gold sm:block">
-                Since 1989
-              </span>
-            </div>
+      <header className="sticky top-0 z-40 border-b border-charcoal/10 bg-ivory/95 backdrop-blur-md">
+        <div className="section-container flex h-20 items-center justify-between">
+          <Link to="/" className="group flex flex-col">
+            <span className="font-serif text-xl font-semibold tracking-wide text-charcoal transition-colors group-hover:text-gold sm:text-2xl">
+              Vivah Photos
+            </span>
+            <span className="text-[10px] font-medium uppercase tracking-[0.28em] text-gold">
+              Bharuch · Est. 1989
+            </span>
           </Link>
 
-          {/* Desktop Navigation */}
           <nav className="hidden items-center gap-7 lg:flex">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.to === '/'}
                 className={({ isActive }) =>
-                  `text-xs uppercase tracking-[0.2em] transition-colors ${
-                    isActive ? 'font-semibold text-gold-dark' : 'text-charcoal/80 hover:text-gold-dark'
+                  `text-xs font-medium uppercase tracking-[0.18em] transition-colors ${
+                    isActive ? 'text-gold' : 'text-charcoal/80 hover:text-gold'
                   }`
                 }
               >
                 {link.label}
               </NavLink>
             ))}
-            <div className="ml-2 flex items-center gap-3 border-l border-beige pl-5">
-              <Link
-                to="/client/login"
-                className="text-xs uppercase tracking-[0.18em] text-charcoal/75 transition hover:text-dark"
-              >
-                Client Portal
-              </Link>
-              <Link to="/contact" className="btn-primary !px-4 !py-2.5">
-                Book Now
-              </Link>
-            </div>
           </nav>
 
-          {/* Mobile Menu Toggle */}
+          <div className="hidden items-center gap-3 lg:flex">
+            <Link
+              to="/client/login"
+              className="rounded-sm border border-charcoal/20 px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] text-charcoal transition-colors hover:border-gold hover:text-gold"
+            >
+              Client Portal
+            </Link>
+            <Link
+              to="/admin/login"
+              className="rounded-sm bg-dark-charcoal px-4 py-2 text-xs font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-gold"
+            >
+              Admin
+            </Link>
+          </div>
+
           <button
             type="button"
-            onClick={() => setMenuOpen((o) => !o)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-beige text-dark lg:hidden"
-            aria-label="Toggle menu"
+            className="rounded-sm p-2 text-charcoal lg:hidden"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
 
-        {/* Mobile Drawer */}
         {menuOpen && (
-          <div className="border-t border-beige bg-ivory px-4 py-5 lg:hidden">
-            <nav className="flex flex-col gap-3">
-              {NAV_LINKS.map((link) => (
+          <div className="border-t border-charcoal/10 bg-ivory px-6 py-5 lg:hidden">
+            <div className="flex flex-col gap-4">
+              {navLinks.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   end={link.to === '/'}
+                  onClick={() => setMenuOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-sm px-3 py-2 text-xs uppercase tracking-[0.2em] ${
-                      isActive ? 'bg-beige/70 font-semibold text-dark' : 'text-charcoal/80'
+                    `text-sm font-medium uppercase tracking-[0.16em] ${
+                      isActive ? 'text-gold' : 'text-charcoal/80'
                     }`
                   }
                 >
                   {link.label}
                 </NavLink>
               ))}
-              <div className="mt-2 flex flex-col gap-2 border-t border-beige pt-3">
-                <Link to="/client/login" className="btn-secondary w-full">
-                  Client Login
+              <div className="mt-2 flex flex-col gap-2 border-t border-charcoal/10 pt-4">
+                <Link
+                  to="/client/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="btn-outline w-full text-center text-xs uppercase tracking-widest"
+                >
+                  Client Portal
                 </Link>
-                <Link to="/admin/login" className="btn-ghost w-full">
+                <Link
+                  to="/admin/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="btn-primary w-full text-center text-xs uppercase tracking-widest"
+                >
                   Admin Login
                 </Link>
               </div>
-            </nav>
+            </div>
           </div>
         )}
       </header>
 
-      {/* Main Content */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Footer */}
-      <footer className="bg-dark text-ivory/90">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-            {/* Brand */}
-            <div className="lg:col-span-1">
-              <h3 className="font-serif text-2xl font-medium tracking-wide text-ivory">
-                {OFFICIAL_INFO.businessName}
+      <footer className="bg-dark-charcoal text-white/85">
+        <div className="section-container py-16">
+          <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+            <div className="lg:col-span-2">
+              <h3 className="font-serif text-2xl font-medium text-white">
+                {OFFICIAL_BUSINESS.name}
               </h3>
-              <p className="mt-1 text-xs uppercase tracking-[0.22em] text-gold">
-                {OFFICIAL_INFO.tagline}
+              <p className="mt-1 text-xs uppercase tracking-[0.26em] text-gold">
+                {OFFICIAL_BUSINESS.tagline}
               </p>
-              <p className="mt-4 text-sm leading-relaxed text-ivory/70">
-                Professional photography and live videography studio since 1989. Serving families, industries, and institutions with timeless imagery.
+              <p className="mt-5 max-w-md text-sm leading-relaxed text-white/65">
+                Professional photography and live videography studio serving weddings,
+                families, and industries since 1989 across India, Canada, and the United
+                Kingdom.
               </p>
-              <div className="mt-5 flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-ivory/70">
-                <Globe className="h-3.5 w-3.5 text-gold" />
-                <span>India | Canada | United Kingdom</span>
+              <div className="mt-6 flex items-center gap-3">
+                <a
+                  href={OFFICIAL_BUSINESS.instagram}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
+                  aria-label="Instagram"
+                >
+                  <Instagram className="h-4 w-4" />
+                </a>
+                <a
+                  href={OFFICIAL_BUSINESS.youtube}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
+                  aria-label="YouTube"
+                >
+                  <Youtube className="h-4 w-4" />
+                </a>
+                <a
+                  href={OFFICIAL_BUSINESS.googleMaps}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-white/15 text-white/80 transition-colors hover:border-gold hover:text-gold"
+                  aria-label="Google Maps"
+                >
+                  <MapPin className="h-4 w-4" />
+                </a>
               </div>
             </div>
 
-            {/* Quick Links */}
             <div>
-              <h4 className="font-serif text-lg tracking-wide text-ivory">Navigation</h4>
-              <ul className="mt-4 space-y-2.5 text-sm text-ivory/70">
-                {NAV_LINKS.map((l) => (
+              <h4 className="mb-4 text-xs font-medium uppercase tracking-[0.2em] text-gold">
+                Studio Links
+              </h4>
+              <ul className="space-y-2.5 text-sm text-white/70">
+                {navLinks.map((l) => (
                   <li key={l.to}>
-                    <Link to={l.to} className="transition hover:text-gold">
+                    <Link to={l.to} className="transition-colors hover:text-white">
                       {l.label}
                     </Link>
                   </li>
                 ))}
-              </ul>
-            </div>
-
-            {/* Contact Info */}
-            <div>
-              <h4 className="font-serif text-lg tracking-wide text-ivory">Contact</h4>
-              <ul className="mt-4 space-y-3 text-sm text-ivory/75">
-                <li className="flex items-start gap-2.5">
-                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                  <a href={`tel:${OFFICIAL_INFO.phoneTel}`} className="transition hover:text-gold">
-                    {OFFICIAL_INFO.phone}
-                  </a>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                  <a href={`mailto:${OFFICIAL_INFO.email}`} className="break-all transition hover:text-gold">
-                    {OFFICIAL_INFO.email}
-                  </a>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                  <a
-                    href={OFFICIAL_INFO.googleMaps}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="leading-relaxed transition hover:text-gold"
-                  >
-                    {OFFICIAL_INFO.address}
-                  </a>
+                <li>
+                  <Link to="/client/login" className="transition-colors hover:text-white">
+                    Client Portal
+                  </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Social & Portals */}
             <div>
-              <h4 className="font-serif text-lg tracking-wide text-ivory">Connect</h4>
-              <div className="mt-4 flex flex-col gap-2.5 text-sm">
+              <h4 className="mb-4 text-xs font-medium uppercase tracking-[0.2em] text-gold">
+                Contact Studio
+              </h4>
+              <div className="space-y-3 text-sm text-white/70">
                 <a
-                  href={OFFICIAL_INFO.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 text-ivory/75 transition hover:text-gold"
+                  href={`tel:${OFFICIAL_BUSINESS.phone}`}
+                  className="flex items-center gap-2.5 hover:text-white"
                 >
-                  <Instagram className="h-4 w-4 text-gold" />
-                  Instagram
+                  <Phone className="h-4 w-4 shrink-0 text-gold" />
+                  <span>{OFFICIAL_BUSINESS.phone}</span>
                 </a>
                 <a
-                  href={OFFICIAL_INFO.youtube}
+                  href={`mailto:${OFFICIAL_BUSINESS.email}`}
+                  className="flex items-center gap-2.5 hover:text-white"
+                >
+                  <Mail className="h-4 w-4 shrink-0 text-gold" />
+                  <span className="break-all">{OFFICIAL_BUSINESS.email}</span>
+                </a>
+                <a
+                  href={OFFICIAL_BUSINESS.googleMaps}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-2.5 text-ivory/75 transition hover:text-gold"
+                  className="flex items-start gap-2.5 hover:text-white"
                 >
-                  <Youtube className="h-4 w-4 text-gold" />
-                  YouTube Channel
+                  <MapPin className="mt-1 h-4 w-4 shrink-0 text-gold" />
+                  <span>{OFFICIAL_BUSINESS.address}</span>
                 </a>
-              </div>
-              <div className="mt-6 border-t border-ivory/15 pt-4 flex flex-col gap-2 text-xs uppercase tracking-[0.18em]">
-                <Link to="/client/login" className="text-ivory/70 transition hover:text-gold">
-                  Client Login
-                </Link>
-                <Link to="/admin/login" className="text-ivory/50 transition hover:text-gold">
-                  Admin Login
-                </Link>
               </div>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-ivory/10 pt-6 text-xs text-ivory/50 sm:flex-row">
-            <p>© {new Date().getFullYear()} {OFFICIAL_INFO.businessName}. All rights reserved.</p>
-            <p>Bharuch, Gujarat • India | Canada | United Kingdom</p>
+          <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-white/50 sm:flex-row">
+            <p>
+              © {new Date().getFullYear()} {OFFICIAL_BUSINESS.name}. All rights reserved.
+            </p>
+            <p>Serving India · Canada · United Kingdom</p>
           </div>
         </div>
       </footer>

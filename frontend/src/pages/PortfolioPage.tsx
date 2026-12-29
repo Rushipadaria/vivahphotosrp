@@ -1,185 +1,153 @@
-import { useEffect, useState } from 'react';
-import { X, ChevronLeft, ChevronRight } from 'lucide-react';
-import { apiRequest, resolveMediaUrl } from '../services/api';
-import { EmptyState } from '../components/EmptyState';
-import { LoadingState } from '../components/LoadingState';
-
-interface Category {
-  id: number;
-  name: string;
-}
-
-interface PortfolioItem {
-  id: number;
-  title: string;
-  category: string;
-  location: string;
-  description: string;
-  image_url: string;
-  thumbnail_url: string;
-}
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { X, ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import { api, resolveApiUrl } from '../services/api';
+import { PORTFOLIO_CATEGORIES } from '../config/business';
+import { PortfolioItem } from '../types';
+import { EmptyState, LoadingState } from '../components/ui/Common';
 
 export function PortfolioPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [items, setItems] = useState<PortfolioItem[]>([]);
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [loading, setLoading] = useState(true);
-  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [category, setCategory] = useState('All');
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
-  useEffect(() => {
-    apiRequest<Category[]>('/public/portfolio/categories').then(setCategories).catch(() => {});
-  }, []);
+  const { data: items = [], isLoading } = useQuery({
+    queryKey: ['portfolio-public', category],
+    queryFn: async () => {
+      const qs = category === 'All' ? '' : `?category=${encodeURIComponent(category)}`;
+      const res = await api.get<{ success: boolean; data: PortfolioItem[] }>(`/portfolio${qs}`);
+      return res.data.data;
+    },
+    retry: 1,
+  });
 
-  useEffect(() => {
-    setLoading(true);
-    const query =
-      activeCategory === 'All' ? '' : `?category=${encodeURIComponent(activeCategory)}`;
-    apiRequest<PortfolioItem[]>(`/public/portfolio${query}`)
-      .then(setItems)
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
-  }, [activeCategory]);
-
-  useEffect(() => {
-    if (lightboxIdx === null) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxIdx(null);
-      if (e.key === 'ArrowRight') setLightboxIdx((i) => (i === null ? null : (i + 1) % items.length));
-      if (e.key === 'ArrowLeft')
-        setLightboxIdx((i) => (i === null ? null : (i - 1 + items.length) % items.length));
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [lightboxIdx, items.length]);
-
-  const currentItem = lightboxIdx !== null ? items[lightboxIdx] : null;
+  const categories = ['All', ...PORTFOLIO_CATEGORIES];
+  const activeItem = viewerIndex !== null ? items[viewerIndex] : null;
 
   return (
     <div>
-      <section className="border-b border-beige bg-white/70 py-16 text-center sm:py-20">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <p className="section-eyebrow">Our Work</p>
-          <h1 className="section-heading mt-2">Photography Portfolio</h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-charcoal/70 sm:text-base">
-            Curated photography approved by Vivah Photos Bharuch across weddings, portraits, corporate, and industrial assignments.
+      <section className="bg-dark-charcoal py-20 text-white">
+        <div className="section-container">
+          <p className="text-xs font-medium uppercase tracking-[0.26em] text-gold">
+            Approved Studio Works
+          </p>
+          <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Portfolio Gallery</h1>
+          <p className="mt-4 max-w-2xl text-base text-white/70">
+            Browse curated photography across weddings, pre-weddings, industrial,
+            corporate, maternity, baby, birthday, and commercial assignments.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        {/* Category Filters */}
-        <div className="mb-10 flex flex-wrap justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveCategory('All')}
-            className={`rounded-sm border px-4 py-2 text-xs uppercase tracking-[0.14em] transition ${
-              activeCategory === 'All'
-                ? 'border-dark bg-dark text-ivory'
-                : 'border-beige bg-white text-charcoal/80 hover:border-gold'
-            }`}
-          >
-            All
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setActiveCategory(cat.name)}
-              className={`rounded-sm border px-4 py-2 text-xs uppercase tracking-[0.14em] transition ${
-                activeCategory === cat.name
-                  ? 'border-dark bg-dark text-ivory'
-                  : 'border-beige bg-white text-charcoal/80 hover:border-gold'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <LoadingState message="Loading portfolio" />
-        ) : items.length === 0 ? (
-          <EmptyState
-            title="No Approved Works in This Category Yet"
-            description="Only genuine work uploaded and approved by the studio administrator is displayed in the public portfolio."
-          />
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {items.map((item, idx) => (
+      <section className="py-16">
+        <div className="section-container">
+          <div className="mb-10 flex flex-wrap gap-2">
+            {categories.map((cat) => (
               <button
-                key={item.id}
+                key={cat}
                 type="button"
-                onClick={() => setLightboxIdx(idx)}
-                className="group overflow-hidden rounded-sm border border-beige bg-white text-left shadow-card transition hover:shadow-soft"
+                onClick={() => {
+                  setCategory(cat);
+                  setViewerIndex(null);
+                }}
+                className={`rounded-sm border px-4 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
+                  category === cat
+                    ? 'border-dark-charcoal bg-dark-charcoal text-white'
+                    : 'border-charcoal/15 bg-white text-charcoal/75 hover:border-gold hover:text-gold'
+                }`}
               >
-                <div className="aspect-[4/3] overflow-hidden bg-beige/40">
-                  <img
-                    src={resolveMediaUrl(item.thumbnail_url || item.image_url)}
-                    alt={item.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-4">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-gold">{item.category}</p>
-                  <h2 className="mt-1 font-serif text-xl font-medium text-dark">{item.title}</h2>
-                  {item.location && <p className="mt-0.5 text-xs text-charcoal/60">{item.location}</p>}
-                </div>
+                {cat}
               </button>
             ))}
           </div>
-        )}
+
+          {isLoading ? (
+            <LoadingState label="Loading portfolio gallery..." />
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={<Camera className="h-10 w-10" />}
+              title="No published photographs in this category yet"
+              description="Only administrator-approved portfolio images are displayed publicly. Upload and approve images from the Admin Dashboard."
+            />
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setViewerIndex(idx)}
+                  className="group overflow-hidden rounded-sm border border-charcoal/10 bg-white text-left shadow-card transition-shadow hover:shadow-elevated"
+                >
+                  <div className="aspect-[4/3] overflow-hidden bg-beige">
+                    <img
+                      src={resolveApiUrl(item.thumbnailUrl)}
+                      alt={item.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-4">
+                    <p className="text-[11px] uppercase tracking-[0.18em] text-gold">
+                      {item.category}
+                    </p>
+                    <h3 className="mt-1 font-serif text-lg text-charcoal">{item.title}</h3>
+                    {item.location && (
+                      <p className="mt-0.5 text-xs text-charcoal/55">{item.location}</p>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Lightbox */}
-      {currentItem && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-dark/95 p-4"
-          onClick={() => setLightboxIdx(null)}
-        >
+      {activeItem && viewerIndex !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4">
           <button
             type="button"
-            className="absolute right-5 top-5 text-ivory/80 hover:text-gold"
-            onClick={() => setLightboxIdx(null)}
-            aria-label="Close"
+            onClick={() => setViewerIndex(null)}
+            className="absolute right-5 top-5 rounded-sm bg-white/10 p-2 text-white hover:bg-white/20"
+            aria-label="Close viewer"
           >
-            <X className="h-7 w-7" />
+            <X className="h-6 w-6" />
           </button>
+
           {items.length > 1 && (
             <>
               <button
                 type="button"
-                className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-ivory/10 p-2 text-ivory hover:bg-ivory/25"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxIdx((i) => (i === null ? null : (i - 1 + items.length) % items.length));
-                }}
+                onClick={() =>
+                  setViewerIndex((viewerIndex - 1 + items.length) % items.length)
+                }
+                className="absolute left-4 rounded-sm bg-white/10 p-3 text-white hover:bg-white/20"
+                aria-label="Previous image"
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
               <button
                 type="button"
-                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-ivory/10 p-2 text-ivory hover:bg-ivory/25"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setLightboxIdx((i) => (i === null ? null : (i + 1) % items.length));
-                }}
+                onClick={() => setViewerIndex((viewerIndex + 1) % items.length)}
+                className="absolute right-4 rounded-sm bg-white/10 p-3 text-white hover:bg-white/20"
+                aria-label="Next image"
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
             </>
           )}
-          <div className="max-h-[90vh] max-w-5xl text-center" onClick={(e) => e.stopPropagation()}>
+
+          <div className="max-h-[90vh] max-w-5xl text-center">
             <img
-              src={resolveMediaUrl(currentItem.image_url)}
-              alt={currentItem.title}
-              className="mx-auto max-h-[78vh] w-auto rounded-sm object-contain"
+              src={resolveApiUrl(activeItem.imageUrl)}
+              alt={activeItem.title}
+              className="mx-auto max-h-[78vh] rounded-sm object-contain"
             />
-            <div className="mt-4 text-ivory">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-gold">{currentItem.category}</p>
-              <p className="font-serif text-2xl">{currentItem.title}</p>
-              {currentItem.description && (
-                <p className="mt-1 text-sm text-ivory/70">{currentItem.description}</p>
+            <div className="mt-4 text-white">
+              <p className="text-xs uppercase tracking-[0.2em] text-gold">
+                {activeItem.category}
+              </p>
+              <h3 className="mt-1 font-serif text-2xl">{activeItem.title}</h3>
+              {activeItem.description && (
+                <p className="mt-1 text-sm text-white/70">{activeItem.description}</p>
               )}
             </div>
           </div>
